@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Eudia Concept — Legal Redline &amp; Playbook Provenance Verifier</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --card: #ffffff;
+    --border: #e7e5e4;
+    --text: #1c1917;
+    --muted: #78716c;
+    --brand: #1d4ed8;
+    --brand-soft: #eff6ff;
+    --red: #be123c;
+    --red-soft: #ffe4e6;
+    --amber: #b45309;
+    --amber-soft: #fef3c7;
+    --green: #15803d;
+    --green-soft: #dcfce7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 20px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .banner {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--brand);
+    border-radius: 12px;
+    padding: 15px 18px;
+    margin-bottom: 18px;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--brand);
+    background: var(--brand-soft);
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  .banner p { font-size: 14px; color: #44403c; }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+  h1 { font-size: 21px; font-weight: 700; }
+  .sub { font-size: 13px; color: var(--muted); }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pill-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pill-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .clause {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .c-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .badge { font-size: 11px; padding: 2px 9px; border-radius: 999px; font-weight: 700; }
+  .b-hi { background: var(--red-soft); color: var(--red); }
+  .b-med { background: var(--amber-soft); color: var(--amber); }
+  .b-ok { background: var(--green-soft); color: var(--green); }
+  .diff { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  @media (max-width: 720px) { .diff { grid-template-columns: 1fr; } }
+  .box { border: 1px solid var(--border); border-radius: 8px; padding: 11px; font-size: 13px; }
+  .box.old { background: #fff1f2; border-color: #fecdd3; }
+  .box.new { background: #f0fdf4; border-color: #bbf7d0; }
+  .lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #f5f5f4;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .act { display: flex; gap: 8px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn.acc { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn.esc { background: var(--amber); color: #fff; border-color: var(--amber); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner">
+    <div class="tag">Unofficial Concept by Khushboo Malik for Eudia</div>
+    <p>I was looking closely at how Eudia automates enterprise legal contract review and thought about how in-house counsel need clear provenance linking every AI redline back to their internal playbook rules. So I built a quick prototype of a redline verifier with confidence-based counsel routing on a sample MSA. Would love to hear what you think!</p>
+  </div>
+
+  <div class="head">
+    <div>
+      <h1>Contract Redline &amp; Playbook Provenance Verifier</h1>
+      <div class="sub">Sample MSA: Acme Enterprise Cloud Agreement (v3 counterparty markup)</div>
+    </div>
+    <div id="summaryPill" class="badge b-med"></div>
+  </div>
+
+  <div class="bar">
+    <button class="pill-btn active" data-f="all">All Clauses (4)</button>
+    <button class="pill-btn" data-f="high">High Risk (2)</button>
+    <button class="pill-btn" data-f="escalate">Needs Counsel (&lt;0.85 conf)</button>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<script>
+  const clauses = [
+    {
+      id: "CL-7.2",
+      name: "Section 7.2 — Limitation of Liability Cap",
+      risk: "high",
+      conf: 0.94,
+      rule: "Playbook §4.1: Cap liability at 12 months fees paid; never accept uncapped consequential damages.",
+      oldText: "Vendor shall be liable for all direct, indirect, and consequential damages without financial cap arising from service downtime or data incidents.",
+      newText: "Except for confidentiality breaches or IP indemnity, each party's aggregate liability shall not exceed the total fees paid in the twelve (12) months preceding the claim.",
+      status: "pending"
+    },
+    {
+      id: "CL-9.4",
+      name: "Section 9.4 — AI Model Training & Customer Data",
+      risk: "high",
+      conf: 0.78,
+      rule: "Playbook §6.3: Explicitly prohibit training foundation models on customer PII; allow anonymized telemetry only with opt-in.",
+      oldText: "Vendor may use Customer Inputs and Outputs to improve, fine-tune, and train its machine learning models across its customer base.",
+      newText: "Vendor shall not use Customer Data, Inputs, or Outputs to train or fine-tune generalized AI models. Processing is strictly limited to providing the Service to Customer.",
+      status: "pending"
+    },
+    {
+      id: "CL-11.1",
+      name: "Section 11.1 — Auto-Renewal Notice Window",
+      risk: "med",
+      conf: 0.91,
+      rule: "Playbook §2.4: Keep opt-out notice at <= 30 days before renewal; cap price uplift at 5%.",
+      oldText: "Agreement auto-renews for successive 24-month terms unless Customer gives written notice at least 90 days prior, with up to 15% annual uplift.",
+      newText: "Agreement renews for 12-month terms unless either party provides written notice at least 30 days prior to expiration, with annual renewal uplift capped at 5%.",
+      status: "pending"
+    },
+    {
+      id: "CL-14.3",
+      name: "Section 14.3 — Governing Law & Arbitration Venue",
+      risk: "med",
+      conf: 0.72,
+      rule: "Playbook §8.1: Prefer Delaware/California for US deals or Bengaluru/Singapore arbitration for APAC deals.",
+      oldText: "Any dispute shall be resolved exclusively in courts of Zurich, Switzerland under Swiss substantive law.",
+      newText: "Any dispute shall be governed by Delaware law (or SIAC arbitration in Singapore for APAC entities) without regard to conflict-of-law principles.",
+      status: "pending"
+    }
+  ];
+
+  let filter = "all";
+
+  function render() {
+    const done = clauses.filter(c => c.status === "accepted").length;
+    const esc = clauses.filter(c => c.status === "escalated").length;
+    const sum = document.getElementById("summaryPill");
+    sum.textContent = `${done} Accepted · ${esc} Escalated · ${clauses.length - done - esc} Pending`;
+    sum.className = `badge ${done + esc === clauses.length ? "b-ok" : "b-med"}`;
+
+    const visible = clauses.filter(c => {
+      if (filter === "high") return c.risk === "high";
+      if (filter === "escalate") return c.conf < 0.85;
+      return true;
+    });
+
+    const list = document.getElementById("list");
+    list.innerHTML = "";
+    visible.forEach(c => {
+      const card = document.createElement("div");
+      card.className = "clause";
+      const riskBadge = c.risk === "high" ? `<span class="badge b-hi">High Risk</span>` : `<span class="badge b-med">Medium Risk</span>`;
+      const confBadge = c.conf < 0.85 ? `<span class="badge b-med">Conf ${Math.round(c.conf*100)}% · Route to Counsel</span>` : `<span class="badge b-ok">Conf ${Math.round(c.conf*100)}% · Playbook Match</span>`;
+      const stBadge = c.status === "accepted" ? `<span class="badge b-ok">Redline Accepted</span>` : c.status === "escalated" ? `<span class="badge b-med">Sent to Senior Counsel</span>` : "";
+
+      card.innerHTML = `
+        <div class="c-head">
+          <strong>${c.name}</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">${riskBadge}${confBadge}${stBadge}</div>
+        </div>
+        <div class="diff">
+          <div class="box old"><div class="lbl">Counterparty Draft</div>${c.oldText}</div>
+          <div class="box new"><div class="lbl">Proposed Playbook Redline</div>${c.newText}</div>
+        </div>
+        <div class="meta">
+          <div><strong>Provenance:</strong> ${c.rule}</div>
+          <div class="act">
+            <button class="btn acc" data-a="accept">Accept Redline</button>
+            <button class="btn esc" data-a="escalate">Escalate to Counsel</button>
+          </div>
+        </div>
+      `;
+      card.querySelector('[data-a="accept"]').onclick = () => { c.status = "accepted"; render(); };
+      card.querySelector('[data-a="escalate"]').onclick = () => { c.status = "escalated"; render(); };
+      list.appendChild(card);
+    });
+  }
+
+  document.querySelectorAll(".pill-btn").forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll(".pill-btn").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      filter = b.dataset.f;
+      render();
+    };
+  });
+
+  render();
+</script>
+</body>
+</html>
